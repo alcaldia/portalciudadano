@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portal Ciudadano — Alcaldía de Caucasia</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+    background:#eef2f7;color:#1e293b;min-height:100vh;padding:16px}
+  .wrap{max-width:640px;margin:0 auto}
+  .header{background:linear-gradient(135deg,#0f172a,#1e40af 55%,#16a34a);color:#fff;
+    border-radius:16px;padding:26px 24px;text-align:center;margin-bottom:18px;
+    box-shadow:0 8px 30px rgba(30,64,175,.25)}
+  .header .icon{width:60px;height:60px;background:rgba(255,255,255,.15);border-radius:14px;
+    display:flex;align-items:center;justify-content:center;margin:0 auto 12px;font-size:30px}
+  .header h1{font-size:20px;font-weight:800;letter-spacing:.3px}
+  .header p{font-size:13px;opacity:.9;margin-top:5px}
+  .tabs{display:flex;gap:8px;margin-bottom:16px}
+  .tab{flex:1;padding:12px;background:#fff;border:2px solid #e2e8f0;border-radius:10px;
+    text-align:center;font-weight:700;font-size:14px;cursor:pointer;transition:all .2s}
+  .tab.active{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
+  .card{background:#fff;border-radius:14px;padding:22px;box-shadow:0 4px 20px rgba(0,0,0,.06);margin-bottom:16px}
+  label{display:block;font-size:12px;font-weight:700;color:#475569;margin:12px 0 5px;text-transform:uppercase;letter-spacing:.3px}
+  input,select,textarea{width:100%;padding:11px 13px;font-size:15px;border:2px solid #e2e8f0;
+    border-radius:9px;outline:none;transition:border-color .2s;font-family:inherit}
+  input:focus,select:focus,textarea:focus{border-color:#2563eb}
+  .hint{font-size:12px;color:#64748b;margin-top:4px}
+  .file-box{border:2px dashed #cbd5e1;border-radius:10px;padding:16px;text-align:center;
+    cursor:pointer;transition:all .2s;background:#f8fafc}
+  .file-box:hover{border-color:#2563eb;background:#eff6ff}
+  .file-box.done{border-color:#16a34a;background:#f0fdf4}
+  .file-box .fn{font-size:13px;color:#475569;margin-top:6px;word-break:break-all}
+  .warn-box{background:#fffbeb;border:1px solid #fde68a;border-radius:9px;padding:12px;
+    font-size:13px;color:#92400e;margin:10px 0}
+  button.main{margin-top:18px;width:100%;padding:14px;background:linear-gradient(135deg,#2563eb,#1d4ed8);
+    color:#fff;border:none;border-radius:10px;font-size:16px;font-weight:700;cursor:pointer}
+  button.main:hover{opacity:.93}
+  button.main:disabled{opacity:.5;cursor:not-allowed}
+  .spinner{width:34px;height:34px;border:3px solid #e2e8f0;border-top-color:#2563eb;
+    border-radius:50%;animation:spin .8s linear infinite;margin:24px auto}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .foot{text-align:center;font-size:12px;color:#94a3b8;line-height:1.6;padding:10px}
+  .foot a{color:#2563eb;text-decoration:none}
+  .timeline{list-style:none}
+  .timeline li{padding:12px 0 12px 34px;position:relative;border-left:2px solid #e2e8f0;margin-left:10px}
+  .timeline li::before{content:'';position:absolute;left:-9px;top:15px;width:16px;height:16px;
+    border-radius:50%;background:#e2e8f0;border:3px solid #fff}
+  .timeline li.done::before{background:#16a34a}
+  .timeline li.active::before{background:#2563eb;box-shadow:0 0 0 4px #dbeafe}
+  .timeline li.reject::before{background:#dc2626}
+  .timeline .t-title{font-weight:700;font-size:14px}
+  .timeline .t-desc{font-size:13px;color:#64748b;margin-top:2px}
+  .hidden{display:none}
+  /* Ajustes para celular */
+  @media (max-width:480px){
+    body{padding:10px}
+    .header{padding:20px 16px}
+    .header h1{font-size:18px}
+    .card{padding:18px 16px}
+    input,select,textarea{font-size:16px}  /* 16px evita zoom automático en iPhone */
+    .tab{font-size:13px;padding:10px}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="icon">&#127963;&#65039;</div>
+    <h1>PORTAL CIUDADANO</h1>
+    <p>Certificados de Estratificación &middot; Alcaldía de Caucasia</p>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" id="tab-sol" onclick="mostrarTab('sol')">📝 Solicitar</div>
+    <div class="tab" id="tab-est" onclick="mostrarTab('est')">🔍 Consultar estado</div>
+  </div>
+
+  <!-- ═══ SOLICITAR ═══ -->
+  <div id="panel-sol">
+    <div id="aviso-subsanar" style="display:none;background:#fef9c3;border:1px solid #fde047;border-radius:10px;padding:14px;margin-bottom:14px">
+      <div style="font-weight:800;color:#854d0e">📝 Está haciendo una solicitud corregida</div>
+      <div style="font-size:13px;color:#713f12;margin-top:4px">Revise que los documentos estén claros y completos según el motivo que le indicaron. Esta será una solicitud nueva con su propio número.</div>
+    </div>
+    <div class="card">
+      <div style="font-size:16px;font-weight:800;margin-bottom:4px">Nueva solicitud</div>
+      <div class="hint">Complete sus datos y adjunte los documentos requeridos. Recibirá un número de radicado para seguimiento.</div>
+
+      <label>Nombre completo *</label>
+      <input id="f-nombre" placeholder="Nombres y apellidos"
+             oninput="this.value=this.value.toUpperCase()">
+
+      <label>Cédula *</label>
+      <input id="f-cedula" inputmode="numeric" pattern="[0-9]*" placeholder="Número de documento"
+             oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+
+      <label>Correo electrónico *</label>
+      <input id="f-email" type="email" placeholder="correo@ejemplo.com">
+      <div class="hint">A este correo le informaremos el estado de su solicitud.</div>
+
+      <label>Teléfono / Celular *</label>
+      <input id="f-tel" inputmode="numeric" pattern="[0-9]*" placeholder="Número de contacto"
+             oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+
+      <label>Segundo teléfono (opcional)</label>
+      <input id="f-tel2" inputmode="numeric" pattern="[0-9]*" placeholder="Otro número (opcional)"
+             oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+
+      <label>Dirección del predio *</label>
+      <input id="f-dir" placeholder="Ej. Calle 20 # 15-30"
+             oninput="this.value=this.value.toUpperCase()">
+
+      <label>Barrio *</label>
+      <input id="f-barrio" placeholder="Nombre del barrio"
+             oninput="this.value=this.value.toUpperCase()">
+
+      <label>Tipo de documento del predio *</label>
+      <select id="f-tipodoc">
+        <option value="">Seleccione...</option>
+        <option value="escritura">Escritura pública</option>
+        <option value="resolucion">Resolución</option>
+        <option value="ficha">Ficha catastral</option>
+      </select>
+      <div class="warn-box">⚠️ <b>Importante:</b> NO se acepta contrato de compraventa. Solo escritura, resolución o ficha catastral.</div>
+
+      <label>Documento del predio * (escritura, resolución o ficha catastral)</label>
+      <div class="file-box" id="box-predio" onclick="document.getElementById('file-predio').click()">
+        <div>📎 Toque para adjuntar fotos o PDF</div>
+        <div style="font-size:12px;color:#64748b;margin-top:4px">Puede agregar varias fotos (una por página) o un PDF</div>
+        <div class="fn" id="fn-predio"></div>
+      </div>
+      <input type="file" id="file-predio" class="hidden" accept="image/*,application/pdf" multiple onchange="agregarFotos('predio')">
+
+      <label>Copia de la cédula *</label>
+      <div class="file-box" id="box-cedula" onclick="document.getElementById('file-cedula').click()">
+        <div>📎 Toque para adjuntar fotos o PDF</div>
+        <div style="font-size:12px;color:#64748b;margin-top:4px">Puede agregar varias fotos (frente y respaldo) o un PDF</div>
+        <div class="fn" id="fn-cedula"></div>
+      </div>
+      <input type="file" id="file-cedula" class="hidden" accept="image/*,application/pdf" multiple onchange="agregarFotos('cedula')">
+
+      <button class="main" id="btn-enviar" onclick="enviarSolicitud()">Enviar solicitud</button>
+    </div>
+    <div id="res-sol"></div>
+  </div>
+
+  <!-- ═══ CONSULTAR ESTADO ═══ -->
+  <div id="panel-est" class="hidden">
+    <div class="card">
+      <div style="font-size:16px;font-weight:800;margin-bottom:4px">Consultar mi solicitud</div>
+      <div class="hint">Ingrese su número de radicado (V-...) o su número de cédula.</div>
+      <label>Radicado o cédula</label>
+      <input id="f-consulta" placeholder="V-2026-00001 o su cédula">
+      <button class="main" onclick="consultarEstado()">🔍 Consultar</button>
+    </div>
+    <div id="res-est"></div>
+  </div>
+
+  <div class="foot">
+    Alcaldía Municipal de Caucasia &middot; Estratificación<br>
+    ¿Problemas? Contáctenos al <a href="tel:+6048149140">(604) 814-9140 Ext. 118</a>
+  </div>
+</div>
+
+<script>
+  const SUPABASE_URL = "https://hvmpfvjoxtyaaciyzbel.supabase.co";
+  const SUPABASE_KEY = "sb_publishable_HBHsyPZOrsbTLi278H8AYw_Yw41oG2u";
+  const CLOUD_NAME   = "dsv6yewzd";
+  const UPLOAD_PRESET= "caudi_unsigned";
+
+  const archivos = {predio:[], cedula:[]};
+
+  function irASubsanar(){
+    // Lleva al ciudadano al formulario para hacer una nueva solicitud corregida
+    mostrarTab('sol');
+    window.scrollTo({top:0, behavior:'smooth'});
+    const aviso = document.getElementById('aviso-subsanar');
+    if(aviso){ aviso.style.display='block'; }
+  }
+
+  function mostrarTab(t){
+    document.getElementById('tab-sol').classList.toggle('active', t==='sol');
+    document.getElementById('tab-est').classList.toggle('active', t==='est');
+    document.getElementById('panel-sol').classList.toggle('hidden', t!=='sol');
+    document.getElementById('panel-est').classList.toggle('hidden', t!=='est');
+  }
+
+  function agregarFotos(cual){
+    const inp = document.getElementById('file-'+cual);
+    const nuevas = Array.from(inp.files || []);
+    if(!nuevas.length) return;
+    archivos[cual] = archivos[cual].concat(nuevas);
+    pintarArchivos(cual);
+    document.getElementById('box-'+cual).classList.add('done');
+    inp.value = ''; // permite volver a agregar
+  }
+
+  function pintarArchivos(cual){
+    const cont = document.getElementById('fn-'+cual);
+    cont.innerHTML = archivos[cual].map((f,i)=>{
+      const esPdf = f.type === 'application/pdf' || (f.name||'').toLowerCase().endsWith('.pdf');
+      const icono = esPdf ? '📄' : '📷';
+      const etiqueta = esPdf ? (f.name.length>22 ? f.name.slice(0,20)+'…' : f.name) : ('Foto '+(i+1));
+      return `<div style="display:flex;justify-content:space-between;align-items:center;background:#f0fdf4;border-radius:6px;padding:5px 8px;margin-top:4px">
+        <span style="font-size:12px">${icono} ${etiqueta}</span>
+        <span onclick="quitarFoto('${cual}',${i});event.stopPropagation();" style="color:#dc2626;cursor:pointer;font-weight:bold;padding:0 6px">✕</span>
+      </div>`;
+    }).join('');
+  }
+
+  function quitarFoto(cual, idx){
+    archivos[cual].splice(idx, 1);
+    if(archivos[cual].length === 0){
+      document.getElementById('fn-'+cual).innerHTML = '';
+      document.getElementById('box-'+cual).classList.remove('done');
+    } else {
+      pintarArchivos(cual);
+    }
+  }
+
+  async function subirCloudinary(file){
+    const fd = new FormData();
+    fd.append('file', file);
+    fd.append('upload_preset', UPLOAD_PRESET);
+    // Usar 'image/upload': entrega URLs consistentes que el visor de la app puede abrir.
+    // Cloudinary acepta PDF como image resource (permite verlo y transformarlo).
+    const r = await fetch(`https://api.cloudinary.com/v1_1/${CLOUD_NAME}/image/upload`,
+      {method:'POST', body:fd});
+    if(!r.ok) throw new Error('Error al subir archivo');
+    const d = await r.json();
+    return d.secure_url;
+  }
+
+  async function enviarSolicitud(){
+    const g = id => document.getElementById(id).value.trim();
+    const gu = id => document.getElementById(id).value.trim().toUpperCase();
+    const req = {nombre:gu('f-nombre'), cedula:g('f-cedula'), email:g('f-email'),
+                 tel:g('f-tel'), tel2:g('f-tel2'), dir:gu('f-dir'), barrio:gu('f-barrio'), tipodoc:g('f-tipodoc')};
+    // Validación (tel2 es opcional, no se valida)
+    for(const [k,v] of Object.entries(req)){
+      if(k === 'tel2') continue;
+      if(!v){ alert('Complete todos los campos obligatorios (*)'); return; }
+    }
+    if(!/^[^@]+@[^@]+\.[^@]+$/.test(req.email)){ alert('Correo electrónico no válido'); return; }
+    if(req.cedula.length < 5){ alert('La cédula debe tener al menos 5 dígitos'); return; }
+    if(req.tel.length < 7){ alert('El teléfono no es válido'); return; }
+    if(!archivos.predio.length){ alert('Adjunte al menos una foto del documento del predio'); return; }
+    if(!archivos.cedula.length){ alert('Adjunte al menos una foto de la cédula'); return; }
+
+    const btn = document.getElementById('btn-enviar');
+    const res = document.getElementById('res-sol');
+    btn.disabled = true;
+    res.innerHTML = '<div class="card"><div class="spinner"></div><p style="text-align:center;color:#64748b">Enviando solicitud y subiendo documentos...</p></div>';
+
+    try{
+      // Subir TODAS las fotos de cada documento
+      const urlsPredio = await Promise.all(archivos.predio.map(f => subirCloudinary(f)));
+      const urlsCedula = await Promise.all(archivos.cedula.map(f => subirCloudinary(f)));
+      // Obtener número de radicado VIRTUAL (V-2026-00001)
+      const rpc = await fetch(`${SUPABASE_URL}/rest/v1/rpc/siguiente_radicado_virtual`,
+        {method:'POST', headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${SUPABASE_KEY}`,
+         'Content-Type':'application/json'}, body:'{}'});
+      const radicado = (await rpc.json()) || ('V-'+new Date().getFullYear()+'-'+Date.now());
+
+      const payload = {
+        radicado_portal: radicado, nombre:req.nombre, cedula:req.cedula, email:req.email,
+        telefono:req.tel, telefono2:req.tel2, direccion:req.dir, barrio:req.barrio, doc_predio_tipo:req.tipodoc,
+        doc_predio_url:urlsPredio[0], doc_cedula_url:urlsCedula[0],
+        fotos_urls: {predio: urlsPredio, cedula: urlsCedula},
+        estado:'ENVIADA'
+      };
+      const ins = await fetch(`${SUPABASE_URL}/rest/v1/solicitudes_portal`,
+        {method:'POST', headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${SUPABASE_KEY}`,
+         'Content-Type':'application/json','Prefer':'return-minimal'}, body:JSON.stringify(payload)});
+      if(!ins.ok){ throw new Error('No se pudo registrar la solicitud'); }
+
+      res.innerHTML = `<div class="card" style="border:2px solid #86efac;background:#f0fdf4">
+        <div style="text-align:center;font-size:44px">✅</div>
+        <div style="text-align:center;font-size:18px;font-weight:800;color:#166534;margin:8px 0">¡Solicitud enviada!</div>
+        <div style="text-align:center;color:#475569">Su número de radicado es:</div>
+        <div style="text-align:center;font-size:22px;font-weight:800;color:#1d4ed8;font-family:monospace;margin:8px 0">${radicado}</div>
+        <div style="font-size:13px;color:#64748b;text-align:center">Guárdelo para consultar el estado. Le enviaremos novedades al correo <b>${req.email}</b>.</div>
+      </div>`;
+      // Limpiar
+      ['f-nombre','f-cedula','f-email','f-tel','f-tel2','f-dir','f-barrio','f-tipodoc'].forEach(id=>document.getElementById(id).value='');
+      archivos.predio=[]; archivos.cedula=[];
+      ['predio','cedula'].forEach(c=>{document.getElementById('box-'+c).classList.remove('done');document.getElementById('fn-'+c).textContent='';});
+    }catch(e){
+      res.innerHTML = `<div class="card" style="border:2px solid #fca5a5;background:#fff5f5">
+        <div style="text-align:center;color:#991b1b;font-weight:700">⚠️ ${e.message}</div>
+        <div style="text-align:center;font-size:13px;color:#64748b;margin-top:6px">Intente de nuevo o contáctenos.</div></div>`;
+    }finally{ btn.disabled = false; }
+  }
+
+  async function consultarEstado(){
+    const val = document.getElementById('f-consulta').value.trim();
+    const res = document.getElementById('res-est');
+    if(!val){ return; }
+    res.innerHTML = '<div class="card"><div class="spinner"></div></div>';
+    try{
+      const campo = val.toUpperCase().startsWith("V-") ? 'radicado_portal' : 'cedula';
+      const url = `${SUPABASE_URL}/rest/v1/solicitudes_portal?${campo}=eq.${encodeURIComponent(val)}&order=fecha_solicitud.desc`;
+      const r = await fetch(url, {headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${SUPABASE_KEY}`}});
+      const filas = await r.json();
+      if(!Array.isArray(filas) || filas.length===0){
+        res.innerHTML = `<div class="card" style="text-align:center;border:2px solid #fecaca">
+          <div style="font-size:40px">🔍</div>
+          <div style="font-weight:700;color:#991b1b;margin-top:8px">No se encontró ninguna solicitud</div>
+          <div style="font-size:13px;color:#64748b;margin-top:4px">Verifique el radicado o la cédula.</div></div>`;
+        return;
+      }
+      res.innerHTML = filas.map(renderEstado).join('');
+    }catch(e){
+      res.innerHTML = `<div class="card" style="text-align:center;color:#991b1b">Error al consultar. Intente de nuevo.</div>`;
+    }
+  }
+
+  function renderEstado(s){
+    const estados = ['ENVIADA','EN_REVISION','APROBADA','EN_PROCESO','LISTA'];
+    const nombres = {ENVIADA:'Enviada',EN_REVISION:'En revisión',APROBADA:'Aprobada',
+      EN_PROCESO:'En proceso',LISTA:'Lista',RECHAZADA:'Rechazada'};
+    const descs = {
+      ENVIADA:'Su solicitud fue recibida y está en cola de revisión.',
+      EN_REVISION:'Un funcionario está revisando sus documentos.',
+      APROBADA:'Sus documentos fueron aprobados. Su certificado será procesado.',
+      EN_PROCESO:'Su certificado está siendo elaborado.',
+      LISTA:'Su certificado está listo. Le llegará al correo o puede reclamarlo.',
+      RECHAZADA:'Su solicitud fue devuelta. Vea el motivo abajo.'
+    };
+    let html = `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-family:monospace;font-weight:800;color:#1d4ed8">${s.radicado_portal}</span>
+        <span style="font-size:12px;color:#64748b">${(s.fecha_solicitud||'').substring(0,10)}</span>
+      </div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:12px">${s.nombre} · ${s.direccion}</div>`;
+
+    if(s.estado === 'RECHAZADA'){
+      html += `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:14px;margin-bottom:10px">
+        <div style="font-weight:800;color:#991b1b">❌ Solicitud devuelta</div>
+        <div style="font-size:14px;color:#7f1d1d;margin-top:6px"><b>Motivo:</b> ${s.motivo_rechazo || 'No especificado'}</div>
+        <div style="font-size:13px;color:#64748b;margin-top:8px">Corrija lo indicado y envíe una nueva solicitud con el botón de abajo.</div>
+        <button class="main" style="margin-top:12px" onclick="irASubsanar()">📝 Hacer nueva solicitud corregida</button>
+      </div>`;
+    } else {
+      const idxActual = estados.indexOf(s.estado);
+      html += '<ul class="timeline">';
+      estados.forEach((e,i)=>{
+        let cls = i < idxActual ? 'done' : (i === idxActual ? 'active' : '');
+        html += `<li class="${cls}">
+          <div class="t-title">${nombres[e]}</div>
+          ${i===idxActual?`<div class="t-desc">${descs[e]}</div>`:''}
+        </li>`;
+      });
+      html += '</ul>';
+    }
+    html += '</div>';
+    return html;
+  }
+
+  // Si llega con ?rad=V-... consultar directo
+  const params = new URLSearchParams(location.search);
+  const rad = params.get('rad') || params.get('radicado');
+  if(rad){ mostrarTab('est'); document.getElementById('f-consulta').value = rad; consultarEstado(); }
+</script>
+</body>
+</html>
