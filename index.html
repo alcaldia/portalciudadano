@@ -20,6 +20,22 @@
   .tab{flex:1;padding:12px;background:#fff;border:2px solid #e2e8f0;border-radius:10px;
     text-align:center;font-weight:700;font-size:14px;cursor:pointer;transition:all .2s}
   .tab.active{border-color:#2563eb;background:#eff6ff;color:#1d4ed8}
+  /* Menú de tarjetas (inicio) */
+  .menu-cards{display:grid;gap:14px}
+  .menu-card{background:#fff;border-radius:14px;padding:22px 20px;box-shadow:0 4px 20px rgba(0,0,0,.06);
+    cursor:pointer;transition:all .2s;border:2px solid transparent;display:flex;align-items:center;gap:16px}
+  .menu-card:hover{border-color:#2563eb;transform:translateY(-2px);box-shadow:0 8px 28px rgba(37,99,235,.16)}
+  .menu-card .mc-icon{width:56px;height:56px;border-radius:14px;display:flex;align-items:center;
+    justify-content:center;font-size:28px;flex-shrink:0}
+  .menu-card .mc-title{font-size:17px;font-weight:800;color:#1e293b}
+  .menu-card .mc-desc{font-size:13px;color:#64748b;margin-top:3px}
+  .menu-card .mc-arrow{margin-left:auto;color:#cbd5e1;font-size:22px;font-weight:bold}
+  .mc-solicitar .mc-icon{background:#eff6ff}
+  .mc-consultar .mc-icon{background:#f0fdf4}
+  .mc-verificar .mc-icon{background:#fef3c7}
+  .btn-volver{display:inline-flex;align-items:center;gap:6px;background:#fff;border:2px solid #e2e8f0;
+    border-radius:9px;padding:9px 16px;font-weight:700;font-size:14px;color:#475569;cursor:pointer;margin-bottom:14px}
+  .btn-volver:hover{border-color:#2563eb;color:#1d4ed8}
   .card{background:#fff;border-radius:14px;padding:22px;box-shadow:0 4px 20px rgba(0,0,0,.06);margin-bottom:16px}
   label{display:block;font-size:12px;font-weight:700;color:#475569;margin:12px 0 5px;text-transform:uppercase;letter-spacing:.3px}
   input,select,textarea{width:100%;padding:11px 13px;font-size:15px;border:2px solid #e2e8f0;
@@ -71,13 +87,29 @@
     <p>Certificados de Estratificación &middot; Alcaldía de Caucasia</p>
   </div>
 
-  <div class="tabs">
-    <div class="tab active" id="tab-sol" onclick="mostrarTab('sol')">📝 Solicitar</div>
-    <div class="tab" id="tab-est" onclick="mostrarTab('est')">🔍 Consultar estado</div>
+  <!-- ═══ MENÚ DE INICIO (tarjetas) ═══ -->
+  <div id="menu-inicio" class="menu-cards">
+    <div class="menu-card mc-solicitar" onclick="irA('sol')">
+      <div class="mc-icon">📝</div>
+      <div>
+        <div class="mc-title">Solicitar certificado</div>
+        <div class="mc-desc">Haga una nueva solicitud en línea y adjunte sus documentos</div>
+      </div>
+      <div class="mc-arrow">›</div>
+    </div>
+    <div class="menu-card mc-consultar" onclick="irA('est')">
+      <div class="mc-icon">🔍</div>
+      <div>
+        <div class="mc-title">Consultar mi solicitud</div>
+        <div class="mc-desc">Vea el estado de su trámite o corrija una solicitud devuelta</div>
+      </div>
+      <div class="mc-arrow">›</div>
+    </div>
   </div>
 
   <!-- ═══ SOLICITAR ═══ -->
-  <div id="panel-sol">
+  <div id="panel-sol" class="hidden">
+    <button class="btn-volver" onclick="volverInicio()">← Volver al inicio</button>
     <div id="aviso-subsanar" style="display:none;background:#fef9c3;border:1px solid #fde047;border-radius:10px;padding:14px;margin-bottom:14px">
       <div style="font-weight:800;color:#854d0e">📝 Está haciendo una solicitud corregida</div>
       <div style="font-size:13px;color:#713f12;margin-top:4px">Revise que los documentos estén claros y completos según el motivo que le indicaron. Esta será una solicitud nueva con su propio número.</div>
@@ -146,11 +178,12 @@
 
   <!-- ═══ CONSULTAR ESTADO ═══ -->
   <div id="panel-est" class="hidden">
+    <button class="btn-volver" onclick="volverInicio()">← Volver al inicio</button>
     <div class="card">
       <div style="font-size:16px;font-weight:800;margin-bottom:4px">Consultar mi solicitud</div>
-      <div class="hint">Ingrese su número de radicado (V-...) o su número de cédula.</div>
-      <label>Radicado o cédula</label>
-      <input id="f-consulta" placeholder="V-2026-00001 o su cédula">
+      <div class="hint">Ingrese su número de radicado (el del portal V-... o el número que le dieron en ventanilla). También puede usar su cédula para trámites del portal.</div>
+      <label>Número de radicado o cédula</label>
+      <input id="f-consulta" placeholder="V-2026-00001, 20261234 o su cédula">
       <button class="main" onclick="consultarEstado()">🔍 Consultar</button>
     </div>
     <div id="res-est"></div>
@@ -171,19 +204,175 @@
   const archivos = {predio:[], cedula:[]};
 
   function irASubsanar(){
-    // Lleva al ciudadano al formulario para hacer una nueva solicitud corregida
+    // (compatibilidad) — ya no se usa, se corrige sobre la misma solicitud
     mostrarTab('sol');
     window.scrollTo({top:0, behavior:'smooth'});
     const aviso = document.getElementById('aviso-subsanar');
     if(aviso){ aviso.style.display='block'; }
   }
 
-  function mostrarTab(t){
-    document.getElementById('tab-sol').classList.toggle('active', t==='sol');
-    document.getElementById('tab-est').classList.toggle('active', t==='est');
-    document.getElementById('panel-sol').classList.toggle('hidden', t!=='sol');
-    document.getElementById('panel-est').classList.toggle('hidden', t!=='est');
+  // ── Corrección sobre la MISMA solicitud (conserva el número V-) ──
+  const fixArchivos = {};  // { "V-2026-0001": {predio:[], cedula:[]} }
+
+  async function abrirCorreccion(rad){
+    const box = document.getElementById('correccion-'+rad);
+    if(!box) return;
+    // Si ya validó, togglear el formulario
+    if(box.dataset.validado === '1'){
+      box.style.display = box.style.display==='none' ? 'block' : 'none';
+      return;
+    }
+    // Mostrar la caja de código y enviar el código
+    const cajaCod = document.getElementById('codigo-box-'+rad);
+    if(cajaCod) cajaCod.style.display = 'block';
+    await enviarCodigoSeg(rad);
   }
+
+  async function enviarCodigoSeg(rad){
+    const pista = document.getElementById('codigo-pista-'+rad);
+    if(pista) pista.textContent = 'Enviando código...';
+    try{
+      const r = await fetch(`${SUPABASE_URL}/functions/v1/Enviar-codigo`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':`Bearer ${SUPABASE_KEY}`},
+        body: JSON.stringify({radicado_portal: rad})
+      });
+      const d = await r.json();
+      if(!r.ok || !d.ok){
+        if(pista) pista.textContent = '';
+        mostrarErrorCod(rad, d.error || 'No se pudo enviar el código.');
+        return;
+      }
+      if(pista) pista.textContent = 'Enviamos un código a su correo' +
+        (d.email_pista ? (' ('+d.email_pista+')') : '') + '. Vence en 15 minutos.';
+    }catch(e){
+      if(pista) pista.textContent = '';
+      mostrarErrorCod(rad, 'Error de conexión. Intente de nuevo.');
+    }
+  }
+
+  async function reenviarCodigo(rad){
+    ocultarErrorCod(rad);
+    await enviarCodigoSeg(rad);
+  }
+
+  async function validarCodigo(rad){
+    ocultarErrorCod(rad);
+    const inp = document.getElementById('codigo-input-'+rad);
+    const codigo = inp ? inp.value.trim() : '';
+    if(!codigo){ mostrarErrorCod(rad, 'Escriba el código.'); return; }
+    try{
+      const rv = await fetch(`${SUPABASE_URL}/functions/v1/validar-codigo`, {
+        method:'POST',
+        headers:{'Content-Type':'application/json','Authorization':`Bearer ${SUPABASE_KEY}`},
+        body: JSON.stringify({radicado_portal: rad, codigo: codigo})
+      });
+      const dv = await rv.json();
+      if(!rv.ok || !dv.ok){ mostrarErrorCod(rad, dv.error || 'Código incorrecto.'); return; }
+      // Validado → ocultar caja de código, abrir formulario
+      const cajaCod = document.getElementById('codigo-box-'+rad);
+      if(cajaCod) cajaCod.style.display = 'none';
+      const box = document.getElementById('correccion-'+rad);
+      box.dataset.validado = '1';
+      box.style.display = 'block';
+      if(!fixArchivos[rad]) fixArchivos[rad] = {predio:[], cedula:[]};
+    }catch(e){
+      mostrarErrorCod(rad, 'Error de conexión. Intente de nuevo.');
+    }
+  }
+
+  function mostrarErrorCod(rad, msg){
+    const e = document.getElementById('codigo-error-'+rad);
+    if(e){ e.textContent = msg; e.style.display = 'block'; }
+  }
+  function ocultarErrorCod(rad){
+    const e = document.getElementById('codigo-error-'+rad);
+    if(e){ e.style.display = 'none'; }
+  }
+
+  function agregarFix(rad, cual){
+    const inp = document.getElementById('fix-'+cual+'-'+rad);
+    const nuevas = Array.from(inp.files || []);
+    if(!nuevas.length) return;
+    if(!fixArchivos[rad]) fixArchivos[rad] = {predio:[], cedula:[]};
+    fixArchivos[rad][cual] = fixArchivos[rad][cual].concat(nuevas);
+    const cont = document.getElementById('fnfix-'+cual+'-'+rad);
+    cont.innerHTML = fixArchivos[rad][cual].map((f,i)=>{
+      const esPdf = f.type==='application/pdf' || (f.name||'').toLowerCase().endsWith('.pdf');
+      return `<div style="font-size:12px;background:#f0fdf4;border-radius:6px;padding:4px 8px;margin-top:4px">${esPdf?'📄':'📷'} ${esPdf?f.name:('Foto '+(i+1))}</div>`;
+    }).join('');
+    inp.value='';
+  }
+
+  async function reenviarCorreccion(rad){
+    const fix = fixArchivos[rad] || {predio:[], cedula:[]};
+    if(!fix.predio.length && !fix.cedula.length){
+      alert('Adjunte al menos un documento corregido antes de reenviar.');
+      return;
+    }
+    // Leer los datos editados del formulario
+    const g = id => { const el = document.getElementById(id+'-'+rad); return el ? el.value.trim() : ''; };
+    const nombre = g('fix-nombre').toUpperCase();
+    const cedula = g('fix-cedula-num');
+    const email = g('fix-email');
+    const tel = g('fix-tel');
+    const tel2 = g('fix-tel2');
+    const dir = g('fix-dir').toUpperCase();
+    const barrio = g('fix-barrio').toUpperCase();
+    if(!nombre || !cedula || !email || !tel || !dir || !barrio){
+      alert('Complete todos los datos (el segundo teléfono es opcional).'); return;
+    }
+    if(!/^[^@]+@[^@]+\.[^@]+$/.test(email)){ alert('Correo no válido'); return; }
+    try{
+      const upd = {
+        estado:'ENVIADA', motivo_rechazo:'',
+        nombre, cedula, email, telefono:tel, telefono2:tel2, direccion:dir, barrio
+      };
+      // Subir cada documento UNA sola vez
+      const fotos = {};
+      if(fix.predio.length){
+        const urlsP = await Promise.all(fix.predio.map(f=>subirCloudinary(f)));
+        upd.doc_predio_url = urlsP[0];
+        fotos.predio = urlsP;
+      }
+      if(fix.cedula.length){
+        const urlsC = await Promise.all(fix.cedula.map(f=>subirCloudinary(f)));
+        upd.doc_cedula_url = urlsC[0];
+        fotos.cedula = urlsC;
+      }
+      if(Object.keys(fotos).length){ upd.fotos_urls = fotos; }
+
+      const url = `${SUPABASE_URL}/rest/v1/solicitudes_portal?radicado_portal=eq.${encodeURIComponent(rad)}`;
+      const r = await fetch(url, {
+        method:'PATCH',
+        headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${SUPABASE_KEY}`,
+                 'Content-Type':'application/json','Prefer':'return=minimal'},
+        body: JSON.stringify(upd)
+      });
+      if(!r.ok) throw new Error('No se pudo actualizar');
+      alert('¡Listo! Su solicitud '+rad+' fue corregida y reenviada. Conserva su mismo número.');
+      document.getElementById('f-consulta').value = rad;
+      consultarEstado();
+    }catch(e){
+      alert('Error al reenviar. Intente de nuevo.');
+    }
+  }
+
+  // Navegación por tarjetas
+  function irA(seccion){
+    document.getElementById('menu-inicio').classList.add('hidden');
+    document.getElementById('panel-sol').classList.toggle('hidden', seccion!=='sol');
+    document.getElementById('panel-est').classList.toggle('hidden', seccion!=='est');
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  function volverInicio(){
+    document.getElementById('menu-inicio').classList.remove('hidden');
+    document.getElementById('panel-sol').classList.add('hidden');
+    document.getElementById('panel-est').classList.add('hidden');
+    window.scrollTo({top:0, behavior:'smooth'});
+  }
+  // Compatibilidad: mostrarTab redirige a irA
+  function mostrarTab(t){ irA(t); }
 
   function agregarFotos(cual){
     const inp = document.getElementById('file-'+cual);
@@ -297,22 +486,86 @@
     const res = document.getElementById('res-est');
     if(!val){ return; }
     res.innerHTML = '<div class="card"><div class="spinner"></div></div>';
+    const headers = {'apikey':SUPABASE_KEY,'Authorization':`Bearer ${SUPABASE_KEY}`};
     try{
-      const campo = val.toUpperCase().startsWith("V-") ? 'radicado_portal' : 'cedula';
-      const url = `${SUPABASE_URL}/rest/v1/solicitudes_portal?${campo}=eq.${encodeURIComponent(val)}&order=fecha_solicitud.desc`;
-      const r = await fetch(url, {headers:{'apikey':SUPABASE_KEY,'Authorization':`Bearer ${SUPABASE_KEY}`}});
-      const filas = await r.json();
-      if(!Array.isArray(filas) || filas.length===0){
-        res.innerHTML = `<div class="card" style="text-align:center;border:2px solid #fecaca">
-          <div style="font-size:40px">🔍</div>
-          <div style="font-weight:700;color:#991b1b;margin-top:8px">No se encontró ninguna solicitud</div>
-          <div style="font-size:13px;color:#64748b;margin-top:4px">Verifique el radicado o la cédula.</div></div>`;
+      const esV = val.toUpperCase().startsWith("V-");
+      const esCedula = /^\d+$/.test(val) && val.length >= 5;
+      let htmlResultados = '';
+
+      // 1) Solicitudes del portal (por V- o por cédula)
+      const campoP = esV ? 'radicado_portal' : 'cedula';
+      try{
+        const urlP = `${SUPABASE_URL}/rest/v1/solicitudes_portal?${campoP}=eq.${encodeURIComponent(val)}&order=fecha_solicitud.desc`;
+        const rP = await fetch(urlP, {headers});
+        const solsPortal = await rP.json();
+        if(Array.isArray(solsPortal) && solsPortal.length){
+          htmlResultados += solsPortal.map(renderEstado).join('');
+        }
+      }catch(e){ /* si falla el portal, seguir con radicados */ }
+
+      // 2) Radicados físicos: si es V- no aplica; si no, buscar por número O cédula
+      //    (no se puede distinguir un número de radicado de una cédula si ambos son
+      //     solo dígitos, así que se busca en los dos campos a la vez)
+      if(!esV){
+        try{
+          const filtro = `or=(numero_radicado.eq.${encodeURIComponent(val)},cedula.eq.${encodeURIComponent(val)})`;
+          const urlR = `${SUPABASE_URL}/rest/v1/radicados?${filtro}`;
+          const rR = await fetch(urlR, {headers});
+          const rads = await rR.json();
+          if(Array.isArray(rads) && rads.length){
+            htmlResultados += rads.map(renderRadicadoFisico).join('');
+          }
+        }catch(e){ /* si falla radicados, mostrar lo del portal */ }
+      }
+
+      // 3) Resultado
+      if(htmlResultados){
+        res.innerHTML = htmlResultados;
         return;
       }
-      res.innerHTML = filas.map(renderEstado).join('');
+      res.innerHTML = `<div class="card" style="text-align:center;border:2px solid #fecaca">
+        <div style="font-size:40px">🔍</div>
+        <div style="font-weight:700;color:#991b1b;margin-top:8px">No se encontró ningún radicado</div>
+        <div style="font-size:13px;color:#64748b;margin-top:4px">Verifique el número o la cédula.</div></div>`;
     }catch(e){
       res.innerHTML = `<div class="card" style="text-align:center;color:#991b1b">Error al consultar. Intente de nuevo.</div>`;
     }
+  }
+
+  // Muestra el estado de un radicado físico (de ventanilla)
+  function renderRadicadoFisico(r){
+    const flujo = ['PENDIENTE','EN_VISITA','VISITA_REALIZADA','EN_ELABORACION','PENDIENTE_FIRMA','RESUELTO'];
+    const nombres = {PENDIENTE:'Radicado',EN_VISITA:'Visita asignada',VISITA_REALIZADA:'Visita realizada',
+      EN_ELABORACION:'En elaboración',PENDIENTE_FIRMA:'Pendiente de firma',RESUELTO:'Resuelto / Listo',
+      INCOMPLETO:'Documentos incompletos',CANCELADO_USUARIO:'Cancelado'};
+    const est = r.estado || 'PENDIENTE';
+    const num = r.numero_radicado || '';
+    const barrio = r.barrio || r.direccion || '';
+    let html = `<div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+        <span style="font-weight:800;color:#1d4ed8">${num}</span>
+        <span style="font-size:12px;color:#64748b">${(r.fecha_radicacion_fisica||r.fecha_registro_app||'').toString().slice(0,10)}</span>
+      </div>
+      <div style="font-size:14px;font-weight:700;margin-bottom:12px">${r.remitente||''}${barrio?(' · '+barrio):''}</div>`;
+    // Estados especiales
+    if(est==='CANCELADO_USUARIO' || est==='INCOMPLETO'){
+      const color = est==='INCOMPLETO' ? '#b45309' : '#991b1b';
+      const bg = est==='INCOMPLETO' ? '#fffbeb' : '#fef2f2';
+      html += `<div style="background:${bg};border-radius:9px;padding:12px;color:${color};font-weight:700">
+        ${nombres[est]||est}</div>`;
+    } else {
+      const idx = flujo.indexOf(est);
+      html += '<ul class="timeline">';
+      flujo.forEach((e,i)=>{
+        let cls = '';
+        if(idx >= 0 && i < idx) cls = 'done';
+        else if(i === idx) cls = 'active';
+        html += `<li class="${cls}"><div class="t-title">${nombres[e]}</div></li>`;
+      });
+      html += '</ul>';
+    }
+    html += '</div>';
+    return html;
   }
 
   function renderEstado(s){
@@ -338,8 +591,61 @@
       html += `<div style="background:#fef2f2;border:1px solid #fecaca;border-radius:9px;padding:14px;margin-bottom:10px">
         <div style="font-weight:800;color:#991b1b">❌ Solicitud devuelta</div>
         <div style="font-size:14px;color:#7f1d1d;margin-top:6px"><b>Motivo:</b> ${s.motivo_rechazo || 'No especificado'}</div>
-        <div style="font-size:13px;color:#64748b;margin-top:8px">Corrija lo indicado y envíe una nueva solicitud con el botón de abajo.</div>
-        <button class="main" style="margin-top:12px" onclick="irASubsanar()">📝 Hacer nueva solicitud corregida</button>
+        <div style="font-size:13px;color:#64748b;margin-top:8px">Corrija lo indicado y reenvíe los documentos. <b>Conserva su mismo número ${s.radicado_portal}.</b></div>
+        <button class="main" style="margin-top:12px" onclick="abrirCorreccion('${s.radicado_portal}')">📎 Corregir y reenviar documentos</button>
+        <div id="codigo-box-${s.radicado_portal}" style="display:none;margin-top:12px;background:#eff6ff;border:1px solid #bfdbfe;border-radius:9px;padding:14px">
+          <div style="font-weight:700;color:#1e40af;font-size:14px">🔒 Verificación de seguridad</div>
+          <div id="codigo-pista-${s.radicado_portal}" style="font-size:13px;color:#475569;margin:6px 0 10px"></div>
+          <input id="codigo-input-${s.radicado_portal}" placeholder="Escriba aquí su código"
+                 style="text-align:center;font-size:20px;letter-spacing:4px;text-transform:uppercase;font-weight:700"
+                 maxlength="8" oninput="this.value=this.value.toUpperCase()">
+          <button class="main" style="margin-top:10px" onclick="validarCodigo('${s.radicado_portal}')">Validar código</button>
+          <div id="codigo-error-${s.radicado_portal}" style="color:#dc2626;font-size:13px;margin-top:8px;display:none"></div>
+          <div style="text-align:center;margin-top:8px">
+            <a href="#" onclick="reenviarCodigo('${s.radicado_portal}');return false;" style="font-size:12px;color:#2563eb">¿No le llegó? Enviar de nuevo</a>
+          </div>
+        </div>
+        <div id="correccion-${s.radicado_portal}" style="display:none;margin-top:14px;padding-top:14px;border-top:1px dashed #fecaca">
+          <div style="font-weight:700;font-size:13px;color:#334155;margin-bottom:10px">Revise y corrija sus datos si es necesario:</div>
+
+          <label style="font-weight:700;font-size:13px">Nombre completo</label>
+          <input id="fix-nombre-${s.radicado_portal}" value="${(s.nombre||'').replace(/"/g,'&quot;')}" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
+
+          <label style="font-weight:700;font-size:13px">Cédula</label>
+          <input id="fix-cedula-num-${s.radicado_portal}" value="${s.cedula||''}" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+
+          <label style="font-weight:700;font-size:13px">Correo electrónico</label>
+          <input id="fix-email-${s.radicado_portal}" value="${s.email||''}">
+
+          <label style="font-weight:700;font-size:13px">Teléfono</label>
+          <input id="fix-tel-${s.radicado_portal}" value="${s.telefono||''}" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+
+          <label style="font-weight:700;font-size:13px">Segundo teléfono (opcional)</label>
+          <input id="fix-tel2-${s.radicado_portal}" value="${s.telefono2||''}" inputmode="numeric" oninput="this.value=this.value.replace(/[^0-9]/g,'')">
+
+          <label style="font-weight:700;font-size:13px">Dirección del predio</label>
+          <input id="fix-dir-${s.radicado_portal}" value="${(s.direccion||'').replace(/"/g,'&quot;')}" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
+
+          <label style="font-weight:700;font-size:13px">Barrio</label>
+          <input id="fix-barrio-${s.radicado_portal}" value="${(s.barrio||'').replace(/"/g,'&quot;')}" style="text-transform:uppercase" oninput="this.value=this.value.toUpperCase()">
+
+          <label style="font-weight:700;font-size:14px;margin-top:12px;display:block">Documento del predio (corregido)</label>
+          <div class="file-box" onclick="document.getElementById('fix-predio-${s.radicado_portal}').click()">
+            <div>📎 Toque para adjuntar fotos o PDF</div>
+            <div class="fn" id="fnfix-predio-${s.radicado_portal}"></div>
+          </div>
+          <input type="file" id="fix-predio-${s.radicado_portal}" class="hidden" accept="image/*,application/pdf" multiple
+                 onchange="agregarFix('${s.radicado_portal}','predio')">
+          <label style="font-weight:700;font-size:14px;margin-top:10px;display:block">Cédula (corregida)</label>
+          <div class="file-box" onclick="document.getElementById('fix-cedula-${s.radicado_portal}').click()">
+            <div>📎 Toque para adjuntar fotos o PDF</div>
+            <div class="fn" id="fnfix-cedula-${s.radicado_portal}"></div>
+          </div>
+          <input type="file" id="fix-cedula-${s.radicado_portal}" class="hidden" accept="image/*,application/pdf" multiple
+                 onchange="agregarFix('${s.radicado_portal}','cedula')">
+          <button class="main" style="margin-top:12px" onclick="reenviarCorreccion('${s.radicado_portal}')">✅ Reenviar mi solicitud corregida</button>
+          <div style="font-size:12px;color:#64748b;margin-top:6px">Adjunte de nuevo los documentos (los que no cambie, vuelva a adjuntarlos).</div>
+        </div>
       </div>`;
     } else {
       const idxActual = estados.indexOf(s.estado);
